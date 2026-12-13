@@ -1,0 +1,39 @@
+name: Build Windows x64
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Get FNA and its submodules
+        shell: pwsh
+        run: git clone --recursive https://github.com/FNA-XNA/FNA.git FNA
+
+      - name: Build Terraria for Windows x64
+        run: msbuild Client/Terraria.sln /m /p:Configuration=Release /p:Platform=x64
+
+      - name: Upload Windows x64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Terraria-1.2.4.1-Windows-x64
+          path: |
+            Client/bin/Release/Terraria.exe
+            Client/bin/Release/*.dll
+            Client/bin/Release/*.config
+          if-no-files-found: error
+          retention-days: 30
