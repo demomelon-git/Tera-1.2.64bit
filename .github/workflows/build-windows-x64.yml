@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   import-and-build:
+    if: hashFiles('terraria-1.2.4.1-x64-FNA.zip') != '' || hashFiles('Client/Terraria.sln') != ''
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -20,7 +21,7 @@ jobs:
           fetch-depth: 0
 
       - name: Extract source archive into repository root
-        if: github.event_name != 'pull_request' && github.actor != 'github-actions[bot]'
+        if: hashFiles('terraria-1.2.4.1-x64-FNA.zip') != '' && github.event_name != 'pull_request' && github.actor != 'github-actions[bot]'
         shell: pwsh
         run: |
           $archive = Join-Path $env:GITHUB_WORKSPACE 'terraria-1.2.4.1-x64-FNA.zip'
