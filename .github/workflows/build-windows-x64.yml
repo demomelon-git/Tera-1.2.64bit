@@ -1,4 +1,4 @@
-name: Build Windows x64
+name: Import archive and build Windows x64
 
 on:
   push:
@@ -8,14 +8,55 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  import-and-build:
     runs-on: windows-latest
     steps:
-      - name: Checkout project
+      - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract source archive into repository root
+        if: github.event_name != 'pull_request' && github.actor != 'github-actions[bot]'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'terraria-1.2.4.1-x64-FNA.zip'
+          if (-not (Test-Path $archive)) {
+            throw "Archive not found: terraria-1.2.4.1-x64-FNA.zip. Add the ZIP to the repository root first."
+          }
+
+          $temp = Join-Path $env:RUNNER_TEMP 'terraria-archive'
+          if (Test-Path $temp) { Remove-Item $temp -Recurse -Force }
+          Expand-Archive -LiteralPath $archive -DestinationPath $temp -Force
+
+          $sourceRoot = Join-Path $temp 'terrariaSource-master'
+          if (-not (Test-Path $sourceRoot)) {
+            throw "Expected folder 'terrariaSource-master' was not found inside the archive."
+          }
+
+          Get-ChildItem -LiteralPath $sourceRoot -Force |
+            Where-Object { $_.Name -ne 'README.md' } |
+            ForEach-Object {
+              Copy-Item -LiteralPath $_.FullName -Destination $env:GITHUB_WORKSPACE -Recurse -Force
+            }
+
+      - name: Commit imported source files to main
+        if: github.event_name != 'pull_request' && github.actor != 'github-actions[bot]'
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git reset -- README.md terraria-1.2.4.1-x64-FNA.zip
+          if (-not (git diff --cached --quiet)) {
+            git commit -m "Import source files from x64 FNA archive"
+            git push origin HEAD:main
+          } else {
+            Write-Host "No source changes to commit."
+          }
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
