@@ -65,8 +65,12 @@ jobs:
         shell: pwsh
         run: git clone --recursive https://github.com/FNA-XNA/FNA.git FNA
 
+      - name: Install .NET Framework 4.0 reference assemblies
+        shell: pwsh
+        run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net40 -Version 1.0.3 -OutputDirectory packages -NonInteractive
+
       - name: Build Terraria for Windows x64
-        run: msbuild Client/Terraria.sln /m /p:Configuration=Release /p:Platform=x64
+        run: msbuild Client/Terraria.sln /m /p:Configuration=Release /p:Platform=x64 /p:TargetFrameworkRootPath=packages\\Microsoft.NETFramework.ReferenceAssemblies.net40.1.0.3\\build\\
 
       - name: Upload Windows x64 build
         uses: actions/upload-artifact@v4
