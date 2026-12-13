@@ -65,13 +65,20 @@ jobs:
         shell: pwsh
         run: git clone --recursive https://github.com/FNA-XNA/FNA.git FNA
 
-      - name: Install .NET Framework 4.0 reference assemblies
+      - name: Install .NET Framework reference assemblies
         shell: pwsh
-        run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net40 -Version 1.0.3 -OutputDirectory packages -NonInteractive
+        run: |
+          nuget install Microsoft.NETFramework.ReferenceAssemblies.net40 -Version 1.0.3 -OutputDirectory packages -NonInteractive
+          nuget install Microsoft.NETFramework.ReferenceAssemblies.net48 -Version 1.0.3 -OutputDirectory packages -NonInteractive
+
+          $frameworkRoot = Join-Path $env:GITHUB_WORKSPACE 'reference-assemblies'
+          New-Item -ItemType Directory -Force -Path (Join-Path $frameworkRoot '.NETFramework') | Out-Null
+          Copy-Item 'packages/Microsoft.NETFramework.ReferenceAssemblies.net40.1.0.3/build/.NETFramework/v4.0' (Join-Path $frameworkRoot '.NETFramework') -Recurse -Force
+          Copy-Item 'packages/Microsoft.NETFramework.ReferenceAssemblies.net48.1.0.3/build/.NETFramework/v4.8' (Join-Path $frameworkRoot '.NETFramework') -Recurse -Force
 
       - name: Build Terraria for Windows x64
-        run: msbuild Client/Terraria.sln /m /p:Configuration=Release /p:Platform=x64 /p:TargetFrameworkRootPath=packages\\Microsoft.NETFramework.ReferenceAssemblies.net40.1.0.3\\build\\
-
+        run: msbuild Client/Terraria.sln /m /p:Configuration=Release /p:Platform=x64 /p:TargetFrameworkRootPath=reference-assemblies\
+        
       - name: Upload Windows x64 build
         uses: actions/upload-artifact@v4
         with:
