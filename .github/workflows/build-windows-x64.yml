@@ -77,8 +77,15 @@ jobs:
           Copy-Item 'packages/Microsoft.NETFramework.ReferenceAssemblies.net48.1.0.3/build/.NETFramework/v4.8' (Join-Path $frameworkRoot '.NETFramework') -Recurse -Force
 
       - name: Build Terraria for Windows x64
-        run: msbuild Client/Terraria.sln /m /p:Configuration=Release /p:Platform=x64 /p:TargetFrameworkRootPath=reference-assemblies\
-        
+        shell: pwsh
+        run: |
+          $referencePath = Join-Path $env:GITHUB_WORKSPACE 'reference-assemblies/.NETFramework/v4.8'
+          if (-not (Test-Path (Join-Path $referencePath 'RedistList/FrameworkList.xml'))) {
+            Get-ChildItem 'packages/Microsoft.NETFramework.ReferenceAssemblies.net48.1.0.3' -Recurse | Select-Object -First 40 FullName
+            throw "The .NET Framework 4.8 reference assembly folder was not found or is incomplete: $referencePath"
+          }
+          msbuild Client/Terraria.sln /m /p:Configuration=Release /p:Platform=x64 /p:TargetFrameworkRootPath="$env:GITHUB_WORKSPACE/reference-assemblies/" /p:FrameworkPathOverride="$referencePath"
+
       - name: Upload Windows x64 build
         uses: actions/upload-artifact@v4
         with:
